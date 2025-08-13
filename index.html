@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Casos clínicos interactivos — Ibuprofeno vs Diclofenaco</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100">
+<div id="root" class="p-4"></div>
+
+<script type="text/babel">
+const { useState } = React;
+
+function Badge({ children, className }){
+  return <span className={"px-2 py-0.5 rounded-full text-[11px] " + className}>{children}</span>
+}
+
+function Card({ title, children, right }){
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border p-4 md:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-lg md:text-xl font-semibold">{title}</h2>
+        {right}
+      </div>
+      <div className="mt-3">{children}</div>
+    </div>
+  );
+}
+
+function QA({ q, choices, explanation, onCorrectChange }){
+  const [sel, setSel] = useState(null);
+  const [show, setShow] = useState(false);
+  const correctIndex = choices.findIndex(c => c.correct);
+
+  function choose(i){
+    setSel(i);
+    setShow(true);
+    onCorrectChange?.(i === correctIndex);
+  }
+
+  return (
+    <div className="space-y-2">
+      <p className="font-medium">{q}</p>
+      <div className="space-y-2">
+        {choices.map((c, i)=>{
+          const isChosen = sel === i;
+          const isCorrect = c.correct;
+          const border = !show ? "border-slate-300" : isCorrect ? "border-green-500" : isChosen ? "border-red-500" : "border-slate-300";
+          const ring = isChosen ? (isCorrect ? "ring-2 ring-green-300" : "ring-2 ring-red-300") : "";
+          return (
+            <button key={i} onClick={()=>choose(i)} className={`w-full text-left p-3 border rounded-xl ${border} ${ring} hover:bg-slate-50`}>
+              <div className="flex items-start gap-3">
+                <div className={`w-5 h-5 mt-1 rounded-full border flex items-center justify-center ${isChosen ? (isCorrect ? "bg-green-500 text-white" : "bg-red-500 text-white") : "bg-white"}`}>{isChosen ? "✓" : ""}</div>
+                <div className="grow">
+                  <div className="font-medium">{c.text}</div>
+                  {c.hint && <div className="text-xs text-slate-500 mt-1">{c.hint}</div>}
+                </div>
+              </div>
+            </button>
+          )
+        })}
+      </div>
+      {show && (
+        <div className={`p-3 rounded-xl border ${sel === correctIndex ? "border-green-500 bg-green-50" : "border-amber-500 bg-amber-50"}`}>
+          <div className="text-sm whitespace-pre-line">{explanation[sel === correctIndex ? "ok" : "why"]}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InfoTable(){
+  return (
+    <div className="overflow-x-auto rounded-2xl border shadow-sm bg-white">
+      <table className="min-w-full border-collapse">
+        <thead className="bg-slate-50">
+          <tr className="text-left text-sm text-slate-600">
+            <th className="p-3">Fármaco</th>
+            <th className="p-3">Selectividad</th>
+            <th className="p-3">Periodo de latencia</th>
+            <th className="p-3">Concentración máxima (Tmax)</th>
+            <th className="p-3">Vida media</th>
+            <th className="p-3">Dosis adulto (orientativa)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="align-top border-t">
+            <td className="p-3 font-semibold whitespace-nowrap">Ibuprofeno</td>
+            <td className="p-3 text-sm">Inhibidor reversible no selectivo de ciclooxigenasa 1 y ciclooxigenasa 2.</td>
+            <td className="p-3 text-sm">Aproximadamente 30 a 60 minutos (según formulación).</td>
+            <td className="p-3 text-sm">Aproximadamente 1 a 2 horas.</td>
+            <td className="p-3 text-sm">Aproximadamente 1,8 a 2,0 horas.</td>
+            <td className="p-3 text-sm">200 a 400 miligramos por vía oral cada 4 a 6 horas (usar menor dosis y menor tiempo posibles).</td>
+          </tr>
+          <tr className="align-top border-t">
+            <td className="p-3 font-semibold whitespace-nowrap">Diclofenaco</td>
+            <td className="p-3 text-sm">Inhibidor reversible con preferencia relativa por ciclooxigenasa 2 (más que ibuprofeno).</td>
+            <td className="p-3 text-sm">Rápido con diclofenaco potasio o solución (alrededor de 1 hora); sodio entérico más lento.</td>
+            <td className="p-3 text-sm">Diclofenaco potasio alrededor de 1 hora; diclofenaco sodio entérico alrededor de 2 horas.</td>
+            <td className="p-3 text-sm">Aproximadamente 2 horas (el efecto puede prolongarse por persistencia en líquido sinovial).</td>
+            <td className="p-3 text-sm">50 miligramos por vía oral cada 8 a 12 horas o 75 miligramos cada 12 horas (según formulación).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function App(){
+  const [score, setScore] = useState(0);
+  const [answered, setAnswered] = useState(0);
+  function upd(ok){ setAnswered(a=>a+1); if(ok) setScore(s=>s+1); }
+
+  return (
+    <div className="w-full max-w-6xl mx-auto space-y-6">
+      <header className="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-semibold">Casos clínicos interactivos — Ibuprofeno vs Diclofenaco</h1>
+          <p className="text-slate-600 text-sm">Elige la mejor conducta. Al final verás tu puntaje.</p>
+        </div>
+        <div className="px-3 py-1 rounded-full border bg-white text-sm">Puntaje: <b>{score}</b> / {answered}</div>
+      </header>
+
+      <InfoTable />
+
+      <Card title="Caso 1 — Dismenorrea primaria">
+        <div className="space-y-3">
+          <p className="text-sm text-slate-700">
+            Paciente mujer de 24 años con dolor tipo cólico suprapúbico que inicia con la menstruación (EVA 7/10), sin enfermedades crónicas, no usa antiagregantes, no está embarazada, examen físico sin hallazgos de alarma.
+          </p>
+
+          <QA
+            q="¿Qué analgésico elegirías como primera opción y cómo lo indicarías?"
+            onCorrectChange={upd}
+            choices={[
+              {text: "Ibuprofeno 400 miligramos por vía oral cada 6 a 8 horas con alimento por 48 a 72 horas desde el inicio del dolor o de la menstruación.", correct: true, hint: "Inicio 30–60 minutos; buena evidencia en dismenorrea."},
+              {text: "Diclofenaco 75 miligramos de liberación prolongada por vía oral cada 12 horas durante 7 días.", correct: false, hint: "Eficaz pero no es la primera elección aquí; duración y perfil de seguridad menos favorables para este cuadro."},
+              {text: "Diclofenaco tópico en abdomen bajo.", correct: false, hint: "No es útil para dismenorrea."},
+            ]}
+            explanation={{
+              ok: "Correcto. Ibuprofeno es primera línea para dismenorrea primaria. Periodo de latencia típico 30 a 60 minutos y concentración máxima alrededor de 1 a 2 horas. Usar la menor dosis y tiempo posibles.",
+              why: "Mejor opción: ibuprofeno por eficacia y perfil beneficio/riesgo en dismenorrea. Diclofenaco puede funcionar, pero no es la primera elección en este escenario; el tópico no aplica."
+            }}
+          />
+
+          <QA
+            q="Si la paciente estuviera de 22 semanas de gestación, ¿usarías el mismo plan?"
+            onCorrectChange={upd}
+            choices={[
+              {text: "No. Evitaría antiinflamatorios no esteroides a partir de la semana 20 por riesgo de oligohidramnios y disfunción renal fetal.", correct: true},
+              {text: "Sí, pero doblaría la dosis para lograr mejor efecto.", correct: false},
+              {text: "Sí, porque el riesgo solo aplica después de la semana 28.", correct: false},
+            ]}
+            explanation={{
+              ok: "Correcto. A partir de 20 semanas se debe evitar el uso de antiinflamatorios no esteroides por riesgo de disfunción renal fetal y oligohidramnios.",
+              why: "La recomendación es evitar antiinflamatorios no esteroides desde la semana 20 de gestación."
+            }}
+          />
+        </div>
+      </Card>
+
+      <Card title="Caso 2 — Cólico renal agudo">
+        <div className="space-y-3">
+          <p className="text-sm text-slate-700">
+            Paciente varón de 37 años con dolor lumbar súbito irradiado a ingle (EVA 8/10), náuseas y diaforesis. Signos vitales estables, sin datos de abdomen agudo; no antecedentes de úlcera. No está en tratamiento con ácido acetilsalicílico.
+          </p>
+
+          <QA
+            q="¿Qué conducta analgésica inicial es preferible?"
+            onCorrectChange={upd}
+            choices={[
+              {text: "Diclofenaco potasio 50 miligramos por vía oral ahora (o 75 miligramos intramuscular si está disponible).", correct: true, hint: "Anti-inflamatorio no esteroide de elección en muchas guías para cólico renal."},
+              {text: "Ibuprofeno 200 miligramos por vía oral.", correct: false, hint: "Puede ayudar pero suele ser menos efectivo para este cuadro."},
+              {text: "Solo hidratación y observación; evitar analgesia.", correct: false},
+            ]}
+            explanation={{
+              ok: "Correcto. Diclofenaco es preferido en cólico renal: reduce prostaglandinas, presión pélvica renal, edema y espasmo ureteral. Presentaciones potasio o intramuscular permiten inicio rápido.",
+              why: "Mejor opción: diclofenaco como primera línea en cólico renal por eficacia y mecanismo."
+            }}
+          />
+
+          <QA
+            q="A la revaloración, el paciente refiere que toma diurético y un inhibidor de la enzima convertidora de angiotensina por hipertensión; su filtrado glomerular estimado es 45 mL/min/1,73 m². ¿Qué harías?"
+            onCorrectChange={upd}
+            choices={[
+              {text: "Evitaría continuar con antiinflamatorios no esteroides por riesgo renal (combinación diurético + inhibidor de la enzima convertidora de angiotensina + antiinflamatorio no esteroide). Valorar alternativas analgésicas y derivación.", correct: true},
+              {text: "Mantendría diclofenaco a dosis altas por 7 días para completar tratamiento.", correct: false},
+              {text: "Añadiría otro antiinflamatorio no esteroide en combinación para potenciar efecto.", correct: false},
+            ]}
+            explanation={{
+              ok: "Correcto. La combinación diurético + inhibidor de la enzima convertidora de angiotensina + antiinflamatorio no esteroide aumenta el riesgo de lesión renal aguda. Evita continuar antiinflamatorios no esteroides y considera alternativas analgésicas.",
+              why: "La seguridad renal prima en este contexto; no se recomiendan esquemas prolongados ni combinación de antiinflamatorios no esteroides."
+            }}
+          />
+        </div>
+      </Card>
+
+      <Card title="Resumen para el pizarrón">
+        <ul className="list-disc list-inside text-sm space-y-1">
+          <li><b>Ibuprofeno:</b> analgésico de primera línea en dismenorrea y dolor agudo leve a moderado. Periodo de latencia 30 a 60 minutos; concentración máxima 1 a 2 horas; vida media alrededor de 2 horas.</li>
+          <li><b>Diclofenaco:</b> preferido en cólico renal; útil en dolor articular por persistencia en líquido sinovial. Concentración máxima 1 a 2 horas según sal; vida media aproximadamente 2 horas.</li>
+          <li><b>Evitar en embarazo ≥ 20 semanas</b> por riesgo de oligohidramnios y disfunción renal fetal.</li>
+          <li>Usar siempre la <b>menor dosis eficaz</b> y el <b>menor tiempo posible</b>. Vigilar riesgo gastrointestinal, renal y cardiovascular.</li>
+        </ul>
+      </Card>
+
+      <footer className="text-xs text-slate-500 text-center pt-2">
+        Material docente para demostración. No sustituye juicio clínico ni guías locales.
+      </footer>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
